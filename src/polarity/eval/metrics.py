@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import random
+from collections.abc import Iterator
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
@@ -125,8 +126,34 @@ def confusion_at(preds: list[Prediction], tau: float) -> ConfusionCounts:
     return ConfusionCounts(tp=tp, fp=fp, tn=tn, fn=fn)
 
 
+def observed_thresholds(preds: list[Prediction]) -> Iterator[tuple[float, ConfusionCounts]]:
+    """Exact counts at each distinct score, ascending, in O(n + k log k) for k scores."""
+    groups: dict[float, tuple[int, int]] = {}
+    tp = 0
+    for p in preds:
+        pos, neg = groups.get(p.score, (0, 0))
+        if _is_positive(p.gold):
+            tp += 1
+            groups[p.score] = (pos + 1, neg)
+        else:
+            groups[p.score] = (pos, neg + 1)
+
+    fp = len(preds) - tp
+    fn = tn = 0
+    for tau, (pos, neg) in sorted(groups.items()):
+        # The comparison is >= tau. Move the entire tied group only after yielding.
+        yield tau, ConfusionCounts(tp=tp, fp=fp, tn=tn, fn=fn)
+        tp -= pos
+        fp -= neg
+        fn += pos
+        tn += neg
+
+
 def _row(preds: list[Prediction], tau: float) -> ThresholdRow:
-    c = confusion_at(preds, tau)
+    return _row_from_counts(tau, confusion_at(preds, tau))
+
+
+def _row_from_counts(tau: float, c: ConfusionCounts) -> ThresholdRow:
     precision = c.tp / (c.tp + c.fp) if (c.tp + c.fp) else 1.0
     recall = c.tp / (c.tp + c.fn) if (c.tp + c.fn) else 0.0
     fpr = c.fp / (c.fp + c.tn) if (c.fp + c.tn) else 0.0
@@ -150,10 +177,9 @@ def sweep(preds: list[Prediction], taus: list[float]) -> list[ThresholdRow]:
 
 def best_f1_threshold(preds: list[Prediction]) -> ThresholdRow:
     """Best single-threshold F1 over the observed score grid (ties broken by lower tau)."""
-    candidates = sorted({p.score for p in preds})
-    if not candidates:
+    if not preds:
         raise ValueError("no predictions")
-    rows = [_row(preds, t) for t in candidates]
+    rows = (_row_from_counts(tau, c) for tau, c in observed_thresholds(preds))
     return max(rows, key=lambda r: (r.f1, -r.tau))
 
 
@@ -285,6 +311,7 @@ __all__ = [
     "check_report",
     "confusion_at",
     "load_predictions",
+    "observed_thresholds",
     "per_category",
     "recall_at_zero_fp",
     "serialize_report",

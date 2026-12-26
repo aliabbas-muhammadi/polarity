@@ -58,3 +58,16 @@ def test_roc_points_start_at_origin_and_sorted():
     pts = roc_points(_separable())
     assert pts[0][0] == 0.0
     assert pts == sorted(pts)
+
+
+def test_roc_groups_ties_before_exposing_an_operating_point():
+    pos = _p("pos", "CACHE_EQUIVALENT", 0.5)
+    neg = _p("neg", "NOT_CACHE_EQUIVALENT", 0.5)
+    low = _p("low", "NOT_CACHE_EQUIVALENT", 0.0)
+    assert roc_points([]) == [(0.0, 0.0)]
+    assert roc_points([pos]) == [(0.0, 1.0)]
+    assert roc_points([neg]) == [(0.0, 0.0), (1.0, 0.0)]
+    for rows in ([pos, neg, low], [neg, low, pos]):
+        assert roc_points(rows) == [(0.0, 0.0), (0.5, 1.0), (1.0, 1.0)]
+        assert partial_auc(rows, 0.5) == 0.0
+        assert recall_at_fpr_budgets(rows, (0.5,)) == {"0.5": 1.0}

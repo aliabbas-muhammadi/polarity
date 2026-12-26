@@ -19,8 +19,7 @@ def threshold_zero_fp(validation: list[Prediction]) -> float:
 
 def threshold_at_fpr(validation: list[Prediction], max_fpr: float) -> float:
     """Lowest threshold whose validation FPR <= max_fpr (maximises recall under the budget)."""
-    for tau in sorted({p.score for p in validation}):
-        c = metrics.confusion_at(validation, tau)
+    for tau, c in metrics.observed_thresholds(validation):
         fpr = c.fp / (c.fp + c.tn) if (c.fp + c.tn) else 0.0
         if fpr <= max_fpr:
             return tau
