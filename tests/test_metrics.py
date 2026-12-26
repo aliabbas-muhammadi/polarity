@@ -74,3 +74,19 @@ def test_serialize_is_deterministic():
     assert metrics.serialize_report(metrics.build_report(preds)) == metrics.serialize_report(
         metrics.build_report(preds)
     )
+
+
+def test_observed_thresholds_match_independent_counts_and_rounded_best_f1():
+    # Different raw thresholds can have the same six-decimal representation.
+    # Keep the original ascending tie break, including for all-negative sets.
+    preds = _preds()
+    tied = [p.model_copy(update={"score": i % 3 / 2}) for i, p in enumerate(preds)]
+    close = [p.model_copy(update={"score": 0.5 + i / 10**8}) for i, p in enumerate(preds[6:])]
+    for rows in ([], preds, tied, tied[::-1], close, preds[:6], preds[6:]):
+        scores = sorted({p.score for p in rows})
+        assert list(metrics.observed_thresholds(rows)) == [
+            (tau, metrics.confusion_at(rows, tau)) for tau in scores
+        ]
+        if rows:
+            reference = max(metrics.sweep(rows, scores), key=lambda r: (r.f1, -r.tau))
+            assert metrics.best_f1_threshold(rows) == reference

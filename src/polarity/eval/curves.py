@@ -11,7 +11,7 @@ should. Positive = CACHE_EQUIVALENT; a false positive is a NOT pair predicted po
 
 from __future__ import annotations
 
-from polarity.eval.metrics import confusion_at
+from polarity.eval.metrics import observed_thresholds
 from polarity.types import Prediction
 
 
@@ -20,10 +20,8 @@ def roc_points(preds: list[Prediction]) -> list[tuple[float, float]]:
 
     Includes the ``(0.0, recall@0FP)`` anchor. Sorted by FPR ascending; recall is non-decreasing.
     """
-    scores = sorted({p.score for p in preds}, reverse=True)
     best: dict[float, float] = {0.0: 0.0}
-    for tau in scores:
-        c = confusion_at(preds, tau)
+    for _, c in observed_thresholds(preds):
         fpr = c.fp / (c.fp + c.tn) if (c.fp + c.tn) else 0.0
         rec = c.tp / (c.tp + c.fn) if (c.tp + c.fn) else 0.0
         best[fpr] = max(best.get(fpr, 0.0), rec)
