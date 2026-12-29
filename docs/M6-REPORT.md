@@ -116,7 +116,9 @@ LLM guard are contextual rather than a controlled head-to-head experiment.
 ## Calibration and custom pAUC
 
 Validation-fit isotonic calibration changed Veritas ECE from 0.068 raw to 0.087 calibrated, so it
-did not improve calibration on this set. Decisions use raw scores.
+did not improve calibration on this set. Decisions use raw scores. The frozen calibrator was fitted
+with a fault found later; a corrected fit gives 0.075, and the conclusion is the same
+([ERRATA.md](ERRATA.md)).
 
 Where this repository reports low-FPR pAUC, it means a normalized step integral of maximum
 achievable recall over the stated FPR interval. It is **not** scikit-learn's standardized partial

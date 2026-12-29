@@ -45,7 +45,8 @@ validation and Veritas score artifacts are unchanged.
 
 Calibrator (for probability quality / ECE, reported alongside): **isotonic**, fit on validation,
 17 breakpoints, frozen in `reports/m6/protocol-xp-006-deberta-transformers-fixed.json`. The
-decision uses the raw threshold; the calibrated probability is reported, not used to decide.
+decision uses the raw threshold; the calibrated probability is reported, not used to decide. The
+frozen calibrator has a known fitting fault and is kept as published ([ERRATA.md](ERRATA.md)).
 
 ## Metrics (fixed)
 

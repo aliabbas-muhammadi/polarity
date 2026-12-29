@@ -114,7 +114,7 @@ lineage is distinct from the PAWS-Wiki+CANNOT recipe above.
 | effective batch | 32 |
 | learning rate | 2e-5 |
 | checkpoint selection | repository-defined validation step-pAUC over FPR `[0,0.02]` |
-| calibration | isotonic, selected and fitted on validation only; 17 breakpoints |
+| calibration | isotonic, selected and fitted on validation only; 17 breakpoints in the frozen artifact, which has a known fitting fault ([errata](docs/ERRATA.md)) |
 
 The repository pAUC is the normalized step integral of maximum achievable recall over the stated
 FPR interval. It is not scikit-learn's standardized partial AUC.
