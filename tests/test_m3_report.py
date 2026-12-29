@@ -119,6 +119,9 @@ def test_xp005_calibration_params_use_report_precision():
     val = m3.load(cfg.experiment_id, "validation", Path("."))
     test = m3.load(cfg.experiment_id, "internal_test", Path("."))
 
+    # Platt only: this pins how its parameters are rounded, not which method wins.
+    platt_only = cfg.calibration.model_copy(update={"candidates": ["platt"]})
+    cfg = cfg.model_copy(update={"calibration": platt_only})
     calibration = m3._calibration(val, test, cfg)
 
     assert calibration["selected_method"] == "platt"

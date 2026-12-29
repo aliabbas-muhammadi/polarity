@@ -1,4 +1,14 @@
-from polarity.calibration import fit
+import random
+from pathlib import Path
+
+import pytest
+
+from polarity import transfer
+from polarity.calibration import expected_calibration_error, fit
+from polarity.types import Label
+
+REPO = Path(__file__).resolve().parents[1]
+XP006 = "xp-006-deberta-transformers-fixed"
 
 
 def _miscalibrated():
@@ -32,6 +42,43 @@ def test_isotonic_reduces_nll_with_enough_data():
     iso = fit.fit_isotonic(probs, labels, min_obs=50)
     assert iso is not None
     assert fit.nll(iso.apply(probs), labels) <= fit.nll(probs, labels) + 1e-9
+
+
+@pytest.mark.parametrize("decimals", [1, 2, 6], ids=["heavy-ties", "some-ties", "untied"])
+@pytest.mark.parametrize("seed", range(5))
+def test_isotonic_matches_scikit_learn(decimals, seed):
+    from sklearn.isotonic import IsotonicRegression
+
+    rng = random.Random(seed)
+    probs = [round(rng.random(), decimals) for _ in range(300)]
+    labels = [int(rng.random() < p**2) for p in probs]
+    queries = [*probs, *(rng.random() for _ in range(200)), 0.0, 1.0]
+    iso = fit.fit_isotonic(probs, labels)
+    assert iso is not None
+    reference = IsotonicRegression(out_of_bounds="clip").fit(probs, labels).predict(queries)
+    assert iso.apply(queries) == pytest.approx([fit._clip(v) for v in reference], abs=1e-9)
+
+
+def test_isotonic_ignores_the_order_of_tied_scores():
+    probs = [0.2] * 30 + [0.8] * 30
+    labels = [0, 1] * 15 + [1, 1, 0] * 10
+    iso = fit.fit_isotonic(probs, labels)
+    assert iso is not None
+    assert iso.apply([0.2, 0.8]) == pytest.approx([0.5, 2 / 3])
+
+
+def test_erratum_veritas_figures_recompute_from_committed_scores():
+    val = transfer.load_preds(REPO / "predictions/m6/repro" / XP006 / "validation.jsonl")
+    veritas = transfer.load_scores(REPO / "predictions/m6/veritas" / f"{XP006}.jsonl")
+    iso = fit.fit_isotonic(
+        [p.score for p in val], [int(p.gold == Label.CACHE_EQUIVALENT) for p in val]
+    )
+    assert iso is not None
+    labels = [int(s.gold_equivalent) for s in veritas]
+    corrected = expected_calibration_error(iso.apply([s.raw_score for s in veritas]), labels)
+    published = expected_calibration_error([s.calibrated for s in veritas], labels)
+    errata = (REPO / "docs/ERRATA.md").read_text(encoding="utf-8")
+    assert f"| Veritas ECE, calibrated | {published:.6f} | {corrected:.6f} |" in errata
 
 
 def test_calibrator_apply_clips_to_open_interval():

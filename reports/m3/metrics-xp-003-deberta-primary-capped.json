@@ -4,7 +4,7 @@
     "brier_raw": 0.24803,
     "candidates_validation_nll": {
       "identity": 0.691925,
-      "isotonic": 10.109525,
+      "isotonic": 0.691903,
       "platt": 0.69178,
       "temperature": 0.691905
     },

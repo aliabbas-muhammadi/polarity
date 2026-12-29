@@ -152,35 +152,25 @@ def fit_isotonic(
     n = len(probs)
     if n < min_obs:
         return None
-    order = sorted(range(n), key=lambda i: (probs[i], labels[i]))
-    xs = [float(probs[i]) for i in order]
-    ys = [float(labels[i]) for i in order]
-    # Pool-adjacent-violators: weighted means over pooled blocks.
-    vals = list(ys)
-    weights = [1.0] * n
-    i = 0
-    while i < len(vals) - 1:
-        if vals[i] > vals[i + 1] + 1e-15:
-            w = weights[i] + weights[i + 1]
-            v = (vals[i] * weights[i] + vals[i + 1] * weights[i + 1]) / w
-            vals[i : i + 2] = [v]
-            weights[i : i + 2] = [w]
-            xs_block = i  # noqa: F841 (kept for clarity; x handled below)
-            if i > 0:
-                i -= 1
-        else:
-            i += 1
-    # Expand pooled values back to per-observation, then collapse to breakpoints (x = mean prob).
-    fitted: list[float] = []
-    for v, w in zip(vals, weights, strict=True):
-        fitted.extend([v] * round(w))
+    # Tied scores must share one fitted value, so pool them before looking for violators.
+    tied: dict[float, list[int]] = {}
+    for p, y in zip(probs, labels, strict=True):
+        tied.setdefault(float(p), []).append(y)
+    # Pool-adjacent-violators over blocks of [first x, last x, label sum, count].
+    blocks: list[tuple[float, float, int, int]] = []
+    for x, ys in sorted(tied.items()):
+        block = (x, x, sum(ys), len(ys))
+        while blocks and blocks[-1][2] * block[3] >= block[2] * blocks[-1][3]:
+            first, _, total, count = blocks.pop()
+            block = (first, block[1], total + block[2], count + block[3])
+        blocks.append(block)
+    # Keep both ends of each block: with one end only, the lookup would slope across a flat step.
     bx: list[float] = []
     by: list[float] = []
-    for x, y in zip(xs, fitted, strict=True):
-        if bx and abs(by[-1] - y) < 1e-15:
-            continue
-        bx.append(x)
-        by.append(y)
+    for first, last, total, count in blocks:
+        for x in (first,) if first == last else (first, last):
+            bx.append(x)
+            by.append(total / count)
     return Calibrator(
         method="isotonic", params={"breakpoints": len(bx)}, _iso_x=tuple(bx), _iso_y=tuple(by)
     )

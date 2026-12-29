@@ -4,16 +4,15 @@
     "brier_raw": 0.290642,
     "candidates_validation_nll": {
       "identity": 0.817719,
-      "isotonic": 10.563319,
+      "isotonic": 0.691815,
       "platt": 0.691815,
       "temperature": 0.693908
     },
     "ece_calibrated": 0.02261,
     "ece_raw": 0.207499,
-    "selected_method": "platt",
+    "selected_method": "isotonic",
     "selected_params": {
-      "a": 100.500884,
-      "b": 113.889939
+      "breakpoints": 2
     }
   },
   "disposition": {

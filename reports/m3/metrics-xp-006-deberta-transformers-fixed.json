@@ -1,18 +1,18 @@
 {
   "calibration": {
-    "brier_calibrated": 0.034764,
+    "brier_calibrated": 0.034783,
     "brier_raw": 0.038662,
     "candidates_validation_nll": {
       "identity": 0.203483,
-      "isotonic": 0.114553,
+      "isotonic": 0.096349,
       "platt": 0.857167,
       "temperature": 0.125407
     },
-    "ece_calibrated": 0.023442,
+    "ece_calibrated": 0.016824,
     "ece_raw": 0.039518,
     "selected_method": "isotonic",
     "selected_params": {
-      "breakpoints": 17
+      "breakpoints": 34
     }
   },
   "disposition": {
